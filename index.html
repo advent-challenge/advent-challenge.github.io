@@ -93,6 +93,10 @@ label.lbl{display:block;font-weight:600;font-size:.9rem;margin:12px 0 6px}
 .result .phrase{font-family:var(--serif);font-size:clamp(1.45rem,6.4vw,1.9rem);font-weight:600;line-height:1.2;margin:6px 0 14px}
 .result .actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .result .actions .btn{flex:1 1 150px}
+.share{margin-top:18px;padding-top:16px;border-top:1px dashed #E2CFA4}
+.share-title{font-family:var(--serif);font-weight:700;font-size:clamp(1.5rem,6.6vw,1.95rem);text-transform:uppercase;letter-spacing:.04em;color:var(--accent-dark);line-height:1.1;margin-bottom:8px}
+.taphint{text-align:center;font-weight:600;margin:0 0 10px;color:var(--ink)}
+.preview{background:#7A2E1E}
 
 /* chart */
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.82rem;color:var(--muted);margin:2px 0 8px}
@@ -119,11 +123,12 @@ footer p{margin:0 0 8px}
 @media (min-width:600px){.overlay{align-items:center}.sheet{border-radius:20px;max-width:420px}}
 .sheet h3{font-family:var(--serif);font-size:1.35rem;margin:0 0 2px}
 .sheet .inrow{display:flex;align-items:center;gap:10px;margin:14px 0 4px}
-.sheet .unit{font-weight:600;color:var(--muted);max-width:40%;overflow-wrap:anywhere}
+.sheet .unit{font-weight:600;color:var(--muted);flex:0 0 auto;white-space:nowrap;max-width:45%;overflow:hidden;text-overflow:ellipsis}
+.sheet .inrow .num{flex:1 1 auto;min-width:0}
 .sheet .btns{display:flex;gap:10px;margin-top:14px}
 .sheet .btns .btn{flex:1}
 
-.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:#FBF6EE;padding:10px 16px;border-radius:12px;font-size:.92rem;opacity:0;transition:all .2s;z-index:60;max-width:90vw;text-align:center;pointer-events:none}
+.toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translate(-50%,-20px);background:var(--ink);color:#FBF6EE;padding:10px 16px;border-radius:12px;font-size:.92rem;opacity:0;transition:all .2s;z-index:60;max-width:90vw;text-align:center;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 /* house hover on computers */
 .house .hbody{transition:transform .2s ease}
@@ -201,17 +206,19 @@ footer p{margin:0 0 8px}
   <section id="result" class="card result" hidden>
     <div class="eyebrow">My Advent result</div>
     <div class="phrase" id="phrase"></div>
-    <div class="actions">
-      <button class="btn" id="copyBtn" type="button">Copy</button>
-      <a class="btn dark" href="https://t.me/wortkasten" target="_blank" rel="noopener">Open @wortkasten</a>
+    <button class="btn block" id="copyBtn" type="button">Copy my result</button>
+    <div class="share">
+      <div class="share-title">Share your result!</div>
+      <p class="small" style="margin:0 0 12px">Paste it in the comments under the pinned <b>Advent Challenge</b> post and cheer the others on 💬</p>
+      <div class="actions" id="channelBtns"></div>
+      <p class="small muted" style="margin:12px 0 0" id="resultNote"></p>
     </div>
-    <p class="small muted" style="margin:12px 0 0" id="resultNote">Paste it in the comments on the @wortkasten channel and cheer the others on!</p>
   </section>
 
   </div><!-- /side-top -->
 
   <!-- scene -->
-  <div class="scene-col"><div class="frame"><div class="paper">
+  <div class="scene-col"><p class="taphint" id="tapHint" hidden></p><div class="frame"><div class="paper">
     <svg id="scene" viewBox="0 0 400 1045" role="group" aria-label="Advent village: 24 houses, one for each day"></svg>
   </div></div></div>
 
@@ -255,6 +262,14 @@ var PHRASES = {
 };
 var SINGULAR = {minutes:"minute", points:"point", words:"word"};
 var MONTH = "December";
+/* Where people share results: the pinned "Advent Challenge" post in each channel.
+   Later the url can point straight at the pinned post, e.g. https://t.me/wortkasten/123 */
+var CHANNELS = [
+  {name:"@wortkasten", url:"https://t.me/wortkasten"}
+];
+/* PREVIEW: the challenge runs this many days ahead, so it can be tried out before December.
+   For the real launch set it to 0. Days entered in preview are cleared then; goals stay. */
+var PREVIEW_DAYS = 3;
 var WEEKDAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 
 /* ---------- test mode: ?today=2026-12-10 ---------- */
@@ -265,7 +280,7 @@ if (tm) testDate = new Date(+tm[1], +tm[2]-1, +tm[3], 12);
 var KEY = "wortkasten.advent2026" + (testDate ? ".test" : "");
 
 /* ---------- storage ---------- */
-function blank(){ return {v:1, goal:null, days:{}, phrase:null, tipHidden:false}; }
+function blank(){ var o = {v:1, goal:null, days:{}, phrase:null, tipHidden:false}; if (PREVIEW_DAYS > 0 && !testDate) o.preview = true; return o; }
 var S = blank();
 try { var raw = localStorage.getItem(KEY); if (raw) { var p = JSON.parse(raw); if (p && p.v === 1) S = Object.assign(blank(), p); } } catch(e) {}
 var saveWarned = false;
@@ -275,7 +290,11 @@ function save(){
 }
 
 /* ---------- dates ---------- */
-function now(){ return testDate ? new Date(testDate) : new Date(); }
+function now(){ return testDate ? new Date(testDate) : new Date(Date.now() + PREVIEW_DAYS*864e5); }
+if (!testDate){
+  if (PREVIEW_DAYS > 0 && !S.preview && Object.keys(S.days).length === 0){ S.preview = true; save(); }
+  if (PREVIEW_DAYS === 0 && S.preview){ S.days = {}; S.phrase = null; delete S.preview; save(); }
+}
 function phaseInfo(){
   var d = now(), y = d.getFullYear(), m = d.getMonth(), day = d.getDate();
   var key = y*10000 + (m+1)*100 + day, start = YEAR*10000 + 1201;
@@ -695,7 +714,7 @@ function currentPhrase(){
 }
 $("copyBtn").addEventListener("click", function(){
   var text = currentPhrase(), btn = this;
-  function ok(){ btn.textContent = "Copied ✓"; toast("Copied! Paste it in the @wortkasten comments"); setTimeout(function(){ btn.textContent = "Copy"; }, 2200); }
+  function ok(){ btn.textContent = "Copied ✓"; toast("Copied! Now paste it in the comments ✨"); setTimeout(function(){ btn.textContent = "Copy my result"; }, 2200); }
   function fallback(){
     var ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly",""); ta.style.position = "fixed"; ta.style.opacity = "0";
     document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, 9999);
@@ -804,6 +823,10 @@ document.addEventListener("pointerdown", function(e){ if (!$("chart").contains(e
 function render(){
   var P = phaseInfo(), has = !!S.goal, t = total();
 
+  if (!testDate && PREVIEW_DAYS > 0){
+    $("testbar").hidden = false; $("testbar").classList.add("preview");
+    $("testbar").innerHTML = "✨ Preview: the challenge has started early so you can try it out. On December 1 your days will be cleared and the real challenge begins. Your goal stays.";
+  }
   if (testDate){
     $("testbar").hidden = false;
     $("testbar").innerHTML = "🧪 Test mode: pretending today is " + testDate.toDateString() + ". Test data is kept separately. <a href=\"./\">Leave test mode</a>";
@@ -812,6 +835,9 @@ function render(){
   $("setup").hidden = has || P.phase === "frozen";
   $("ended").hidden = has || P.phase !== "frozen";
   $("goalCard").hidden = !has;
+  var canTap = has && (P.phase === "active" || P.phase === "grace");
+  $("tapHint").hidden = !canTap;
+  $("tapHint").textContent = (window.matchMedia && matchMedia("(hover: hover)").matches ? "👆 Click" : "👆 Tap") + (P.phase === "active" ? " today's house to add your result" : " a house to fill in a missed day");
   $("chartCard").hidden = !has;
   $("restartWrap").hidden = !has || P.phase === "frozen";
   $("result").hidden = !(has && (P.phase === "grace" || P.phase === "frozen"));
@@ -842,13 +868,16 @@ function render(){
   }
   if (has && (P.phase === "grace" || P.phase === "frozen")){
     $("phrase").textContent = currentPhrase();
-    $("resultNote").textContent = P.phase === "grace"
-      ? "Paste it in the comments on the @wortkasten channel and cheer the others on! (Missed a day? You can still add it until December 26.)"
-      : "Paste it in the comments on the @wortkasten channel and cheer the others on!";
+    $("resultNote").textContent = P.phase === "grace" ? "Missed a day? You can still add it until December 26." : "";
   }
   renderScene(P);
 }
 
+CHANNELS.forEach(function(c){
+  var a = document.createElement("a");
+  a.className = "btn dark"; a.href = c.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = c.name;
+  $("channelBtns").appendChild(a);
+});
 buildScene();
 LIFT = buildLift();
 render();
