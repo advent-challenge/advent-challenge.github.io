@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Advent Challenge · Wortkasten</title>
+<meta name="description" content="Set one language-learning goal for December, light a little house every day, and reach the big tree by Christmas Eve.">
+<meta name="theme-color" content="#EADFCE">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Advent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+:root{
+  --wall:#EADFCE; --paper:#F4ECDF; --frame:#2A2420; --card:#FBF6EE; --line:#E2D6C3;
+  --ink:#2E2622; --muted:#7A6B5F; --accent:#B8452C; --accent-dark:#8F3420;
+  --gold:#F2B84B; --pace:#2F7D6B;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--wall);background-image:radial-gradient(ellipse at 50% -10%,#F6EEE1 0%,var(--wall) 60%);
+  color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.45;min-height:100vh}
+.wrap{max-width:540px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 14px calc(40px + env(safe-area-inset-bottom))}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--accent-dark)}
+
+/* header */
+.eyebrow{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600;text-align:center}
+h1{font-family:var(--serif);font-weight:600;font-size:clamp(1.7rem,7.4vw,2.3rem);line-height:1.1;margin:.25em 0 .2em;text-align:center;letter-spacing:-.01em}
+.sub{text-align:center;color:var(--muted);margin:0 0 18px;font-family:var(--serif);font-style:italic}
+
+/* cards */
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 16px;box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 6px 18px -12px rgba(60,40,20,.35)}
+.card h2{font-family:var(--serif);font-weight:600;font-size:1.25rem;margin:0 0 6px}
+.card p{margin:0 0 10px}
+.muted{color:var(--muted)}
+.small{font-size:.88rem}
+
+.tip{background:#FFF8E8;border-color:#EBD7A8}
+.tip .row{display:flex;gap:10px;align-items:flex-start}
+.tip .ico{font-size:1.3rem;line-height:1.2}
+.tip p{margin:0 0 8px}
+
+.test{background:#2E2622;color:#F4ECDF;border:0;font-size:.85rem;text-align:center;padding:8px 12px}
+.test a{color:var(--gold)}
+
+/* setup */
+label.lbl{display:block;font-weight:600;font-size:.9rem;margin:12px 0 6px}
+.num{width:100%;font-size:1.3rem;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:#fff;font-variant-numeric:tabular-nums}
+.num:focus,.txt:focus{outline:none;border-color:var(--accent)}
+.txt{width:100%;font-size:16px;padding:11px 14px;border:2px solid var(--line);border-radius:12px;background:#fff;margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font-weight:600;font-size:.95rem}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:13px 18px;font-weight:700;font-size:1rem;background:var(--accent);color:#fff;text-decoration:none;min-height:48px}
+.btn:active{transform:translateY(1px)}
+.btn.block{width:100%}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.dark{background:var(--ink)}
+.btn:disabled{opacity:.45}
+.err{color:var(--accent-dark);font-size:.88rem;min-height:1.2em;margin:6px 0 0}
+
+/* goal summary */
+.goalbar{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;align-items:end}
+.goalbar .k{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.goalbar .v{font-family:var(--serif);font-size:1.35rem;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
+.goalbar .status{grid-column:1/-1;margin-top:8px;padding-top:10px;border-top:1px dashed var(--line);font-size:.95rem}
+
+/* scene */
+.frame{background:var(--frame);border-radius:6px;padding:9px;margin:0 0 16px;box-shadow:0 14px 30px -16px rgba(40,25,15,.55)}
+.paper{background:var(--paper);border-radius:2px;overflow:hidden}
+#scene{display:block;width:100%;height:auto;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.house{cursor:pointer;outline:none}
+.house.locked{cursor:default}
+.house .hglow{opacity:0;transition:opacity .9s ease}
+.house.lit .hglow{opacity:1}
+.house .win{transition:fill .6s ease}
+.house:focus-visible .hit{stroke:var(--accent);stroke-width:2;stroke-dasharray:4 3}
+.swing{transform-box:fill-box;transform-origin:50% 0}
+.house.today .swing{animation:sway 3.2s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(-2.2deg)}50%{transform:rotate(2.2deg)}}
+.bauble{transition:fill .8s ease}
+@media (prefers-reduced-motion:reduce){.house.today .swing{animation:none}.house .hglow,.house .win,.bauble{transition:none}}
+
+/* result */
+.result{text-align:center;background:linear-gradient(180deg,#FFF9EC,#FBF1DF);border-color:#EBD7A8}
+.result .phrase{font-family:var(--serif);font-size:clamp(1.45rem,6.4vw,1.9rem);font-weight:600;line-height:1.2;margin:6px 0 14px}
+.result .actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.result .actions .btn{flex:1 1 150px}
+
+/* chart */
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.82rem;color:var(--muted);margin:2px 0 8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:20px;height:0;border-top:2.5px solid var(--accent)}
+.sw.pace{border-top:2px dashed var(--pace)}
+.chartbox{position:relative}
+#lift,#chart{display:block;width:100%;height:auto;touch-action:pan-y}
+.tt{position:absolute;pointer-events:none;background:var(--ink);color:#FBF6EE;font-size:.8rem;line-height:1.3;padding:6px 9px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-100%);opacity:0;transition:opacity .12s}
+.tt.on{opacity:1}
+.tt b{font-variant-numeric:tabular-nums}
+.pace-note{font-size:.92rem;margin:10px 0 0}
+
+/* footer */
+footer{text-align:center;font-size:.85rem;color:var(--muted);margin-top:22px}
+footer p{margin:0 0 8px}
+.linkbtn{background:none;border:0;padding:4px;text-decoration:underline;color:var(--muted);font-size:.85rem}
+
+/* sheet */
+.overlay{position:fixed;inset:0;background:rgba(30,20,14,.45);display:flex;align-items:flex-end;justify-content:center;z-index:50;opacity:0;pointer-events:none;transition:opacity .18s}
+.overlay.on{opacity:1;pointer-events:auto}
+.sheet{background:var(--card);width:100%;max-width:540px;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));transform:translateY(20px);transition:transform .2s}
+.overlay.on .sheet{transform:none}
+@media (min-width:600px){.overlay{align-items:center}.sheet{border-radius:20px;max-width:420px}}
+.sheet h3{font-family:var(--serif);font-size:1.35rem;margin:0 0 2px}
+.sheet .inrow{display:flex;align-items:center;gap:10px;margin:14px 0 4px}
+.sheet .unit{font-weight:600;color:var(--muted);max-width:40%;overflow-wrap:anywhere}
+.sheet .btns{display:flex;gap:10px;margin-top:14px}
+.sheet .btns .btn{flex:1}
+
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:#FBF6EE;padding:10px 16px;border-radius:12px;font-size:.92rem;opacity:0;transition:all .2s;z-index:60;max-width:90vw;text-align:center;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+/* house hover on computers */
+.house .hbody{transition:transform .2s ease}
+@media (hover:hover){.house:not(.locked):hover .hbody{transform:translateY(-3px)}}
+
+/* laptop layout: village on the left, cards on the right */
+@media (min-width:880px){
+  .wrap{max-width:1200px;padding-left:28px;padding-right:28px}
+  h1{font-size:2.6rem}
+  .sub{margin-bottom:26px}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 370px;grid-template-rows:auto 1fr;column-gap:28px;align-items:start}
+  .scene-col{grid-column:1;grid-row:1 / span 2}
+  .side-top{grid-column:2;grid-row:1}
+  .side-bottom{grid-column:2;grid-row:2}
+  .frame{margin:0;padding:11px}
+  footer{margin-top:8px}
+}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="testbar" class="card test" hidden></div>
+
+  <div class="eyebrow">Wortkasten · December 2026</div>
+  <h1>Advent Challenge</h1>
+  <p class="sub">24 days · one goal · a little light every day</p>
+
+  <div class="layout">
+  <div class="side-top">
+  <div id="tip" class="card tip" hidden>
+    <div class="row"><div class="ico" aria-hidden="true">📲</div>
+      <div>
+        <p><b>Add this page to your Home Screen</b> (Share → Add to Home Screen) and open it from there. Your progress is saved on this device only, and this keeps it safe.</p>
+        <p class="small muted">Safari and the Home Screen keep separate copies, so set your goal in the one you'll use.</p>
+        <button class="btn ghost" id="tipOk" type="button" style="min-height:40px;padding:8px 14px">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- setup -->
+  <section id="setup" class="card" hidden>
+    <h2>Set your December goal</h2>
+    <p class="muted small">Anything you want to practise: writing, listening, grammar exercises, new words… Choose one goal. It can't be changed later, so pick a number that feels doable.</p>
+    <label class="lbl" for="goalAmount">My goal</label>
+    <input id="goalAmount" class="num" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 350">
+    <label class="lbl">Counted in</label>
+    <div class="chips" id="unitChips" role="group" aria-label="Unit">
+      <button type="button" class="chip" data-unit="minutes" aria-pressed="false">minutes</button>
+      <button type="button" class="chip" data-unit="points" aria-pressed="false">points</button>
+      <button type="button" class="chip" data-unit="words" aria-pressed="false">words</button>
+      <button type="button" class="chip" data-unit="other" aria-pressed="false">other</button>
+    </div>
+    <input id="otherUnit" class="txt" type="text" maxlength="20" placeholder="Your unit, e.g. pages or hours" hidden autocomplete="off">
+    <p class="err" id="setupErr" role="alert"></p>
+    <button class="btn block" id="startBtn" type="button">Light up my December ✨</button>
+  </section>
+
+  <section id="ended" class="card" hidden>
+    <h2>The challenge is over ❄️</h2>
+    <p class="muted">Thanks to everyone who took part! Follow <a href="https://t.me/wortkasten">@wortkasten</a> to hear about the next one.</p>
+  </section>
+
+  <!-- goal summary -->
+  <section id="goalCard" class="card" hidden>
+    <div class="goalbar">
+      <div><div class="k">My goal</div><div class="v" id="gGoal"></div></div>
+      <div><div class="k">So far</div><div class="v" id="gSoFar"></div></div>
+      <div class="status" id="gStatus"></div>
+    </div>
+  </section>
+
+  <!-- result -->
+  <section id="result" class="card result" hidden>
+    <div class="eyebrow">My Advent result</div>
+    <div class="phrase" id="phrase"></div>
+    <div class="actions">
+      <button class="btn" id="copyBtn" type="button">Copy</button>
+      <a class="btn dark" href="https://t.me/wortkasten" target="_blank" rel="noopener">Open @wortkasten</a>
+    </div>
+    <p class="small muted" style="margin:12px 0 0" id="resultNote">Paste it in the comments on the @wortkasten channel and cheer the others on!</p>
+  </section>
+
+  </div><!-- /side-top -->
+
+  <!-- scene -->
+  <div class="scene-col"><div class="frame"><div class="paper">
+    <svg id="scene" viewBox="0 0 400 1045" role="group" aria-label="Advent village: 24 houses, one for each day"></svg>
+  </div></div></div>
+
+  <div class="side-bottom">
+  <!-- chart -->
+  <section id="chartCard" class="card" hidden>
+    <h2>My progress</h2>
+    <div class="legend"><span><i class="sw"></i>My total</span><span><i class="sw pace"></i>Steady pace to the goal</span></div>
+    <svg id="lift" viewBox="0 0 360 78" aria-hidden="true"></svg>
+    <div class="chartbox">
+      <svg id="chart" viewBox="0 0 360 210" role="img" aria-label="Progress chart"></svg>
+      <div class="tt" id="tt"></div>
+    </div>
+    <p class="pace-note" id="paceNote"></p>
+  </section>
+
+  <footer>
+    <p id="saveNote">Your progress is saved on this device only.</p>
+    <p id="restartWrap" hidden><button class="linkbtn" id="restartBtn" type="button">Start over</button></p>
+    <p>Made with ♥ by <a href="https://torasha.github.io/wortkasten/">Wortkasten</a></p>
+  </footer>
+  </div><!-- /side-bottom -->
+  </div><!-- /layout -->
+</div>
+
+<div class="overlay" id="overlay" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" id="sheet"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- settings ---------- */
+var YEAR = 2026, DAYS = 24, LAST_EDIT_DAY = 26;   // Dec 1–24, entries until end of Dec 26, then frozen
+var PHRASES = {
+  win:   [["Mission accomplished!","🎯"],["Challenge accepted, challenge conquered!","🏔️"],["I crushed it!","🚀"],["I hereby declare myself the winner of this challenge.","🏆"]],
+  close: [["Almost had it!","🎄"],["Close, but no cigar.","⭐"],["So close I could smell the gingerbread!","🍪"]],
+  good:  [["Cookies earned!","🥮"],["I kept the candle burning!","🕯️"],["I put up a good fight!","🥊"],["Didn't take the crown, but definitely earned some respect.","👑"]]
+};
+var SINGULAR = {minutes:"minute", points:"point", words:"word"};
+var MONTH = "December";
+var WEEKDAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+
+/* ---------- test mode: ?today=2026-12-10 ---------- */
+var params = new URLSearchParams(location.search);
+var testDate = null;
+var tm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(params.get("today") || "");
+if (tm) testDate = new Date(+tm[1], +tm[2]-1, +tm[3], 12);
+var KEY = "wortkasten.advent2026" + (testDate ? ".test" : "");
+
+/* ---------- storage ---------- */
+function blank(){ return {v:1, goal:null, days:{}, phrase:null, tipHidden:false}; }
+var S = blank();
+try { var raw = localStorage.getItem(KEY); if (raw) { var p = JSON.parse(raw); if (p && p.v === 1) S = Object.assign(blank(), p); } } catch(e) {}
+var saveWarned = false;
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch(e){ if (!saveWarned){ saveWarned = true; toast("Couldn't save. Is private browsing on?"); } }
+}
+
+/* ---------- dates ---------- */
+function now(){ return testDate ? new Date(testDate) : new Date(); }
+function phaseInfo(){
+  var d = now(), y = d.getFullYear(), m = d.getMonth(), day = d.getDate();
+  var key = y*10000 + (m+1)*100 + day, start = YEAR*10000 + 1201;
+  if (key < start) {
+    var diff = Math.round((new Date(YEAR,11,1) - new Date(y,m,day)) / 864e5);
+    return {phase:"before", today:0, daysToStart:diff};
+  }
+  if (y === YEAR && m === 11 && day <= DAYS) return {phase:"active", today:day};
+  if (y === YEAR && m === 11 && day <= LAST_EDIT_DAY) return {phase:"grace", today:day};
+  return {phase:"frozen", today:99};
+}
+function editable(d, P){ return (P.phase === "active" && d <= P.today) || P.phase === "grace"; }
+
+/* ---------- helpers ---------- */
+function $(id){ return document.getElementById(id); }
+function fmt(n){ return (Math.round(n*10)/10).toLocaleString("en-US"); }
+function unitName(){ return S.goal ? S.goal.unit : ""; }
+function unitFor(n){ var u = unitName(); return (n === 1 && SINGULAR[u]) ? SINGULAR[u] : u; }
+function val(d){ var v = S.days[d]; return (typeof v === "number" && v > 0) ? v : 0; }
+function total(){ var t = 0; for (var d = 1; d <= DAYS; d++) t += val(d); return t; }
+function parseNum(s){
+  s = String(s || "").trim().replace(/\s/g,"").replace(",", ".");
+  if (!/^\d+(\.\d+)?$/.test(s)) return NaN;
+  return parseFloat(s);
+}
+var SVGNS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent){
+  var e = document.createElementNS(SVGNS, tag);
+  for (var k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+var toastT;
+function toast(msg){ var t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function(){ t.classList.remove("on"); }, 2400); }
+
+/* ---------- scene ---------- */
+var ROW0 = 26, ROWH = 118, SAG = 16;
+var BODY = ["#F3E3C3","#C0533A","#7F9B72","#E2A94B","#8FA7B0","#A8432F","#D98C5F","#6E8F86"];
+var ROOF = ["#3B3532","#6E3F2E","#4A4440","#7A5A43"];
+var houseEls = {}, baubles = [], starEl, starGlow, flankWins = [], LAYOUT;
+
+function makeLayout(){
+  var wide = !!(window.matchMedia && matchMedia("(min-width: 880px)").matches);
+  var n = wide ? 6 : 4, W = wide ? 720 : 400, step = wide ? 116 : 92, first = (W - step*(n-1)) / 2, xs = [];
+  for (var i = 0; i < n; i++) xs.push(first + i*step);
+  var rows = DAYS / n, base = ROW0 + rows*ROWH;
+  return {wide:wide, W:W, cols:xs, rows:rows, base:base, H:base + 318};
+}
+function cableY(row, x){ var t = x / LAYOUT.W; return ROW0 + row*ROWH + SAG*4*t*(1-t); }
+
+/* simple pine (used by the lift picture) */
+function pine(g, x, y, h, fill, op){
+  var w = h*0.55, gg = el("g", {opacity:op}, g);
+  el("rect", {x:x-1.5, y:y-h*0.12, width:3, height:h*0.14, fill:"#5b4636"}, gg);
+  for (var i = 0; i < 3; i++){
+    var top = y - h + i*h*0.24, bot = y - h*0.1 - (2-i)*h*0.18, ww = w*(0.55 + i*0.22);
+    el("polygon", {points:(x)+","+top+" "+(x-ww/2)+","+bot+" "+(x+ww/2)+","+bot, fill:fill}, gg);
+  }
+}
+/* ragged wallpaper pine, like the first reference */
+function pine2(g, x, y, h, col){
+  var n = 8, maxw = h*0.24, top = y - h, bot = y - h*0.07, R = [], i;
+  for (i = 1; i <= n; i++){
+    var yo = top + (bot - top)*i/n, wo = maxw*(0.25 + 0.75*i/n);
+    R.push([x + wo, yo]); if (i < n) R.push([x + wo*0.42, yo - 1.5]);
+  }
+  var pts = [[x, top]].concat(R, R.slice().reverse().map(function(p){ return [2*x - p[0], p[1]]; }));
+  el("rect", {x:x-1.6, y:bot-2, width:3.2, height:y-bot+2, fill:"#5E4B3C"}, g);
+  el("polygon", {points:pts.map(function(p){ return p[0].toFixed(1)+","+p[1].toFixed(1); }).join(" "), fill:col}, g);
+}
+function bareTree(g, x, y, h){
+  var gg = el("g", {stroke:"#A0958A", "stroke-linecap":"round", fill:"none"}, g);
+  el("path", {d:"M"+x+","+y+" L"+x+","+(y-h), "stroke-width":2}, gg);
+  for (var k = 0; k < 5; k++){
+    var by = y - h*(0.32 + 0.13*k), len = h*(0.36 - 0.05*k), dir = k%2 ? 1 : -1;
+    el("path", {d:"M"+x+","+by+" l"+(dir*len*0.7)+","+(-len*0.7)+" M"+(x+dir*len*0.35)+","+(by-len*0.35)+" l"+(dir*len*0.08)+","+(-len*0.3), "stroke-width":1.1}, gg);
+  }
+}
+/* village house in the wallpaper (cream walls, dark snowy roof) */
+function bgHouse(g, x, y, s, v){
+  var gg = el("g", {transform:"translate("+x+","+y+") scale("+s+")"}, g);
+  var wall = "#F1EBE1", shade = "#DCD3C4", roof = "#393634", wins = [];
+  function win(wx, wy, ww, wh){
+    wins.push(el("rect", {x:wx, y:wy, width:ww, height:wh, fill:"#8E857A"}, gg));
+    el("path", {d:"M"+(wx+ww/2)+","+wy+" v"+wh+" M"+wx+","+(wy+wh/2)+" h"+ww, stroke:wall, "stroke-width":.9}, gg);
+  }
+  if (v === 0){
+    el("rect", {x:9, y:-47, width:6, height:12, fill:roof}, gg);
+    el("rect", {x:-22, y:-30, width:44, height:30, fill:wall}, gg);
+    el("rect", {x:12, y:-30, width:10, height:30, fill:shade}, gg);
+    el("polygon", {points:"-27,-28 0,-53 27,-28", fill:roof}, gg);
+    el("path", {d:"M-25,-29.5 L0,-51.5 L25,-29.5", stroke:"#fff", "stroke-width":2.2, fill:"none", "stroke-linecap":"round"}, gg);
+    win(-16, -24, 10, 10); win(6, -24, 10, 10);
+    el("rect", {x:-4, y:-12, width:8, height:12, fill:"#6E655B"}, gg);
+  } else if (v === 1){
+    el("rect", {x:-34, y:-26, width:68, height:26, fill:wall}, gg);
+    el("rect", {x:-34, y:-26, width:68, height:3, fill:shade}, gg);
+    el("rect", {x:18, y:-52, width:6, height:12, fill:roof}, gg);
+    el("polygon", {points:"-39,-24 -27,-45 27,-45 39,-24", fill:roof}, gg);
+    el("path", {d:"M-27,-44 L27,-44", stroke:"#fff", "stroke-width":2.6, "stroke-linecap":"round"}, gg);
+    win(-28, -19, 9, 9); win(-14, -19, 9, 9); win(5, -19, 9, 9); win(19, -19, 9, 9);
+  } else {
+    el("rect", {x:12, y:-20, width:22, height:20, fill:shade}, gg);
+    el("polygon", {points:"10,-18 23,-31 36,-18", fill:roof}, gg);
+    el("rect", {x:-14, y:-42, width:28, height:42, fill:wall}, gg);
+    el("polygon", {points:"-19,-40 0,-62 19,-40", fill:roof}, gg);
+    el("path", {d:"M-17,-41.5 L0,-60.5 L17,-41.5", stroke:"#fff", "stroke-width":2.2, fill:"none", "stroke-linecap":"round"}, gg);
+    win(-8, -36, 7, 9); win(1, -36, 7, 9); win(-8, -21, 7, 9); win(1, -21, 7, 9); win(18, -13, 9, 8);
+  }
+  return wins;
+}
+function person(g, x, y, c, flip){
+  var gg = el("g", {transform:"translate("+x+","+y+") scale("+(flip?-1:1)+",1)"}, g);
+  el("circle", {cx:0, cy:-13.5, r:1.9, fill:"#3a3330"}, gg);
+  el("path", {d:"M0,-11 L-1,-5 M-1,-5 L-4,0 M-1,-5 L2,0", stroke:"#3a3330", "stroke-width":1.7, "stroke-linecap":"round", fill:"none"}, gg);
+  el("path", {d:"M0,-11 L-0.6,-6.5 M0,-9.5 L-4,-7.5 M0,-9.5 L3.5,-10.5", stroke:c, "stroke-width":2.1, "stroke-linecap":"round", fill:"none"}, gg);
+}
+function birds(g, x, y){
+  el("path", {d:"M"+x+","+y+" q3,-3 6,0 q3,-3 6,0 M"+(x+14)+","+(y-7)+" q2.5,-2.5 5,0 q2.5,-2.5 5,0", stroke:"#5a524b", "stroke-width":1, fill:"none"}, g);
+}
+function drawWallpaper(g, Lo){
+  var r = rng(Lo.wide ? 11 : 7), items = [], gaps = [], i;
+  for (i = 0; i <= Lo.cols.length; i++){
+    var a = i ? Lo.cols[i-1] : Lo.cols[0] - (Lo.cols[1] - Lo.cols[0]);
+    var b = i < Lo.cols.length ? Lo.cols[i] : Lo.cols[i-1] + (Lo.cols[1] - Lo.cols[0]);
+    gaps.push((a + b) / 2);
+  }
+  for (var row = 0; row < Lo.rows; row++){
+    var gy = ROW0 + row*ROWH, ground = gy + ROWH - 4;
+    for (var k = row % 2; k < gaps.length; k += 2)
+      items.push({t:"house", x:gaps[k] + (r() - .5)*24, y:ground - r()*6, s:1.0 + r()*.35, v:Math.floor(r()*3)});
+    for (k = (row + 1) % 2; k < gaps.length; k += 2)
+      if (r() < .85) items.push({t:"pine", x:gaps[k] + (r() - .5)*16, y:ground + 2 - r()*6, h:52 + r()*48});
+    if (r() < .8) items.push({t:"pine", x:Lo.cols[Math.floor(r()*Lo.cols.length)] + (r() - .5)*30, y:ground - 2, h:40 + r()*30});
+    items.push({t:"bare", x:20 + r()*(Lo.W - 40), y:ground - 4, h:38 + r()*24});
+    for (var p = 0; p < (Lo.wide ? 3 : 2); p++)
+      items.push({t:"person", x:20 + r()*(Lo.W - 40), y:ground + 4 - r()*14, c:["#B95C42","#6F8790","#C9A04A","#7F9B72"][Math.floor(r()*4)], f:r() > .5});
+    if (r() < .6) items.push({t:"birds", x:30 + r()*(Lo.W - 70), y:gy + 34 + r()*24});
+  }
+  items.sort(function(a, b){ return a.y - b.y; });
+  items.forEach(function(it){
+    if (it.t === "house") bgHouse(g, it.x, it.y, it.s, it.v);
+    else if (it.t === "pine") pine2(g, it.x, it.y, it.h, "#2E3A33");
+    else if (it.t === "bare") bareTree(g, it.x, it.y, it.h);
+    else if (it.t === "person") person(g, it.x, it.y, it.c, it.f);
+    else birds(g, it.x, it.y);
+  });
+  for (var s = 0; s < (Lo.wide ? 220 : 150); s++) el("circle", {cx:r()*Lo.W, cy:r()*Lo.base, r:.7 + r()*1.1, fill:"#fff", opacity:.9}, g);
+}
+
+function buildScene(){
+  LAYOUT = makeLayout();
+  var svg = $("scene"); svg.innerHTML = "";
+  svg.setAttribute("viewBox", "0 0 " + LAYOUT.W + " " + LAYOUT.H);
+  var defs = el("defs", {}, svg);
+  var rg = el("radialGradient", {id:"glow"}, defs);
+  el("stop", {offset:"0%", "stop-color":"#FFD27F", "stop-opacity":".85"}, rg);
+  el("stop", {offset:"45%", "stop-color":"#FFC25E", "stop-opacity":".35"}, rg);
+  el("stop", {offset:"100%", "stop-color":"#FFC25E", "stop-opacity":"0"}, rg);
+  var f = el("filter", {id:"shadow", x:"-30%", y:"-30%", width:"160%", height:"160%"}, defs);
+  el("feDropShadow", {dx:"1.5", dy:"2.5", stdDeviation:"1.6", "flood-color":"#3b2a1e", "flood-opacity":".3"}, f);
+  var fw = el("filter", {id:"winglow", x:"-100%", y:"-100%", width:"300%", height:"300%"}, defs);
+  el("feGaussianBlur", {stdDeviation:"1.4", result:"b"}, fw);
+  var fm = el("feMerge", {}, fw); el("feMergeNode", {in:"b"}, fm); el("feMergeNode", {in:"SourceGraphic"}, fm);
+
+  drawWallpaper(el("g", {opacity:.62}, svg), LAYOUT);
+
+  /* cables with tiny lights */
+  for (var row = 0; row < LAYOUT.rows; row++){
+    var y0 = ROW0 + row*ROWH;
+    el("path", {d:"M-4,"+(y0-1)+" Q"+(LAYOUT.W/2)+","+(y0+SAG*2)+" "+(LAYOUT.W+4)+","+(y0-1), stroke:"#6B5E53", "stroke-width":1.1, fill:"none"}, svg);
+    for (var bx = 12; bx < LAYOUT.W; bx += 26) el("circle", {cx:bx, cy:cableY(row,bx)+2.2, r:1.7, fill:"#FFCF73", opacity:.85}, svg);
+  }
+
+  /* houses: left to right, top to bottom */
+  var hr = rng(42), n = LAYOUT.cols.length;
+  for (var d = 1; d <= DAYS; d++){
+    var r2 = Math.floor((d-1)/n), col = (d-1)%n, x = LAYOUT.cols[col];
+    var L = 10 + Math.round(hr()*16);
+    houseEls[d] = drawHouse(svg, d, x, cableY(r2, x), L, (d*5+r2) % BODY.length, d % ROOF.length, d % 3);
+  }
+  drawTree(svg, LAYOUT.W/2, LAYOUT.base);
+}
+
+function drawTree(svg, tx, base){
+  var tg = el("g", {}, svg), W = LAYOUT.W;
+  el("ellipse", {cx:tx, cy:base+252, rx:W/2 - 12, ry:22, fill:"#FBF7EF"}, tg);
+  /* the village around the tree */
+  flankWins = [];
+  var side = LAYOUT.wide ? [[-250,0,1.25],[-160,1,1.15],[150,2,1.2],[245,0,1.3]] : [[-132,0,1.05],[132,2,1.0]];
+  var pines = LAYOUT.wide ? [-320,-205,-95,95,200,315] : [-178,-90,90,178];
+  pines.forEach(function(dx, i){ pine2(tg, tx+dx, base+250, 70 + (i%3)*18, "#3C4A40"); });
+  var back = LAYOUT.wide ? [-300,-250,-185,-130,130,190,255,305] : [-170,-140,-105,105,140,172];
+  back.forEach(function(dx, i){ pine2(tg, tx+dx, base+170 + (i%2)*12, 44 + (i%3)*10, "#8C9790"); });
+  bareTree(tg, tx + (LAYOUT.wide ? -215 : -122), base+176, 46); bareTree(tg, tx + (LAYOUT.wide ? 225 : 124), base+182, 40);
+  birds(tg, tx - (LAYOUT.wide ? 210 : 140), base+70); birds(tg, tx + (LAYOUT.wide ? 160 : 110), base+110);
+  side.forEach(function(s){ flankWins = flankWins.concat(bgHouse(tg, tx+s[0], base+252, s[2], s[1])); });
+  person(tg, tx-112, base+262, "#C0533A", false); person(tg, tx+104, base+258, "#6F8790", true);
+
+  /* a friendly tree */
+  el("rect", {x:tx-10, y:base+212, width:20, height:32, fill:"#7A5235", rx:3}, tg);
+  var tiers = [[base+30, base+100, 44],[base+62, base+148, 62],[base+100, base+194, 82],[base+140, base+232, 104]];
+  var greens = ["#79A56E","#6A9A64","#5C8D5B","#4F8052"];
+  for (var i = tiers.length - 1; i >= 0; i--){
+    var t = tiers[i], top = t[0], bot = t[1], hw = t[2], n = 4 + i, seg = 2*hw/n;
+    var d = "M"+tx+","+top+" Q"+(tx-hw*.42)+","+((top+bot)/2)+" "+(tx-hw)+","+bot;
+    for (var k = 0; k < n; k++){ var x0 = tx - hw + k*seg; d += " Q"+(x0+seg/2)+","+(bot+10)+" "+(x0+seg)+","+bot; }
+    d += " Q"+(tx+hw*.42)+","+((top+bot)/2)+" "+tx+","+top+"Z";
+    el("path", {d:d, fill:greens[i]}, tg);
+    var snow = "";
+    for (k = 0; k < n; k++){ x0 = tx - hw + k*seg; snow += "M"+(x0+2)+","+(bot+1)+" Q"+(x0+seg/2)+","+(bot+9)+" "+(x0+seg-2)+","+(bot+1)+" "; }
+    el("path", {d:snow, stroke:"#fff", "stroke-width":2.4, fill:"none", "stroke-linecap":"round", opacity:.9}, tg);
+    el("path", {d:"M"+(tx-hw*.62)+","+(bot-20)+" Q"+tx+","+(bot-4)+" "+(tx+hw*.62)+","+(bot-26), stroke:"#E9B45A", "stroke-width":1.8, fill:"none", "stroke-linecap":"round"}, tg);
+  }
+  var bpos = [[-14,84],[14,72],[2,94],[-38,136],[-6,124],[28,132],[-56,184],[-24,170],[10,184],[40,168],[62,186],[-78,224],[-42,214],[-6,226],[30,216],[72,224]];
+  baubles = bpos.map(function(p){
+    var bg = el("g", {}, tg);
+    var c = el("circle", {cx:tx+p[0], cy:base+p[1], r:5.6, fill:"#EDE4D5", stroke:"#C9BBA4", "stroke-width":1, class:"bauble"}, bg);
+    el("circle", {cx:tx+p[0]-1.8, cy:base+p[1]-1.8, r:1.3, fill:"#fff", opacity:.8}, bg);
+    return c;
+  });
+  starGlow = el("circle", {cx:tx, cy:base+22, r:30, fill:"url(#glow)", opacity:0}, tg);
+  starEl = el("path", {d:starPath(tx, base+22, 15, 7), fill:"#DCCB9E", stroke:"#DCCB9E", "stroke-width":3, "stroke-linejoin":"round", class:"bauble"}, tg);
+  /* presents */
+  function gift(x, y, w, h, c, rib){
+    el("rect", {x:x, y:y, width:w, height:h, fill:c, rx:1.5}, tg);
+    el("rect", {x:x+w/2-1.6, y:y, width:3.2, height:h, fill:rib}, tg);
+    el("rect", {x:x, y:y+h*.35, width:w, height:3, fill:rib}, tg);
+    el("path", {d:"M"+(x+w/2)+","+y+" q-6,-7 -8,-1 q2,3 8,1 q6,-7 8,-1 q-2,3 -8,1", fill:"none", stroke:rib, "stroke-width":1.8}, tg);
+  }
+  gift(tx-60, base+224, 26, 22, "#C0472E", "#F3E3C3");
+  gift(tx+28, base+230, 24, 17, "#7F9B72", "#C0472E");
+  gift(tx+54, base+236, 16, 12, "#F3E3C3", "#C0472E");
+  gift(tx-32, base+236, 15, 12, "#E2A94B", "#A8432F");
+  var gt = el("text", {x:tx, y:base+296, "text-anchor":"middle", "font-family":"Iowan Old Style, Palatino, Georgia, serif", "font-size":16, fill:"#3A2E28", "font-weight":600, id:"treeLabel"}, tg);
+  gt.textContent = "";
+}
+function starPath(cx, cy, R, r){
+  var d = "";
+  for (var i = 0; i < 10; i++){ var a = -Math.PI/2 + i*Math.PI/5, rr = i%2 ? r : R; d += (i ? "L" : "M") + (cx + rr*Math.cos(a)).toFixed(1) + "," + (cy + rr*Math.sin(a)).toFixed(1); }
+  return d + "Z";
+}
+
+function drawHouse(svg, d, x, cy, L, bi, ri, variant){
+  var g = el("g", {class:"house", transform:"translate("+x+","+cy+")", tabindex:"0", role:"button"}, svg);
+  var sw0 = el("g", {class:"swing"}, g), sw = el("g", {transform:"scale(1.15)"}, sw0);
+  el("circle", {class:"hglow", cx:0, cy:L+38, r:48, fill:"url(#glow)"}, sw);
+  el("line", {x1:0, y1:0, x2:0, y2:L+1, stroke:"#9A4A3A", "stroke-width":1}, sw);
+  var h = el("g", {filter:"url(#shadow)", class:"hbody"}, sw);
+  var body = BODY[bi], roof = ROOF[ri];
+  el("rect", {x:8, y:L+5, width:6, height:12, fill:roof}, h);
+  el("rect", {x:-25, y:L+19, width:50, height:39, fill:body, rx:1}, h);
+  el("polygon", {points:"-30,"+(L+23)+" 0,"+L+" 30,"+(L+23), fill:roof}, h);
+  el("path", {d:"M-28,"+(L+21.5)+" L0,"+(L+1.6)+" L28,"+(L+21.5), stroke:"#fff", "stroke-width":2.4, fill:"none", "stroke-linecap":"round", opacity:.92}, h);
+  el("circle", {cx:0, cy:L+13.5, r:7.2, fill:"#FBF4E6"}, h);
+  var t = el("text", {x:0, y:L+16.6, "text-anchor":"middle", "font-size":8.6, "font-weight":700, fill:"#3A2E28", "font-family":"-apple-system, Segoe UI, Roboto, sans-serif"}, h);
+  t.textContent = d;
+  var wins = [];
+  function win(a){ var w = el(a.tag || "rect", a, h); w.setAttribute("class","win"); w.setAttribute("fill","#4B403A"); wins.push(w); }
+  if (variant === 0){
+    win({x:-19, y:L+26, width:10, height:10, rx:1.2}); win({x:9, y:L+26, width:10, height:10, rx:1.2});
+    win({tag:"path", d:"M-5,"+(L+58)+" L-5,"+(L+46)+" A5,5 0 0 1 5,"+(L+46)+" L5,"+(L+58)+" Z"});
+  } else if (variant === 1){
+    win({tag:"path", d:"M-8,"+(L+52)+" L-8,"+(L+33)+" A8,8 0 0 1 8,"+(L+33)+" L8,"+(L+52)+" Z"});
+    el("path", {d:"M0,"+(L+25.5)+" L0,"+(L+52)+" M-8,"+(L+39)+" L8,"+(L+39), stroke:body, "stroke-width":1.6}, h);
+  } else {
+    win({x:-19, y:L+25, width:9, height:9, rx:1}); win({x:-4.5, y:L+25, width:9, height:9, rx:1}); win({x:10, y:L+25, width:9, height:9, rx:1});
+    win({x:-15, y:L+42, width:10, height:16, rx:1}); win({x:5, y:L+42, width:11, height:9, rx:1});
+  }
+  var veil = el("g", {opacity:0, "pointer-events":"none"}, sw);
+  el("rect", {x:8, y:L+5, width:6, height:12, fill:"#F4ECDF"}, veil);
+  el("rect", {x:-25, y:L+19, width:50, height:39, fill:"#F4ECDF"}, veil);
+  el("polygon", {points:"-30,"+(L+23)+" 0,"+L+" 30,"+(L+23), fill:"#F4ECDF"}, veil);
+  var pill = el("rect", {x:-19, y:L+62.5, width:38, height:13, rx:6.5, fill:"#FBF6EE", opacity:0}, sw);
+  var amt = el("text", {x:0, y:L+72.4, "text-anchor":"middle", "font-size":9.5, "font-weight":700, fill:"#5E5047", "font-family":"-apple-system, Segoe UI, Roboto, sans-serif"}, sw);
+  var tag = el("g", {opacity:0}, sw);
+  el("rect", {x:-17, y:L+63, width:34, height:13, rx:6.5, fill:"#B8452C"}, tag);
+  var tt = el("text", {x:0, y:L+72.5, "text-anchor":"middle", "font-size":8.5, "font-weight":700, fill:"#fff", "letter-spacing":".06em", "font-family":"-apple-system, Segoe UI, Roboto, sans-serif"}, tag);
+  tt.textContent = "TODAY";
+  el("rect", {class:"hit", x:-45, y:-2, width:90, height:(L+80)*1.15, fill:"transparent"}, g);
+  g.addEventListener("click", function(){ onHouse(d); });
+  g.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); onHouse(d); } });
+  return {g:g, wins:wins, amt:amt, pill:pill, tag:tag, veil:veil};
+}
+
+function renderScene(P){
+  for (var d = 1; d <= DAYS; d++){
+    var H = houseEls[d], v = val(d), lit = v > 0;
+    var future = P.phase === "before" || (P.phase === "active" && d > P.today);
+    var isToday = P.phase === "active" && d === P.today;
+    H.g.classList.toggle("lit", lit);
+    H.g.classList.toggle("today", isToday);
+    H.g.classList.toggle("locked", future || P.phase === "frozen");
+    H.veil.setAttribute("opacity", future ? .5 : 0);
+    H.wins.forEach(function(w){ w.setAttribute("fill", lit ? "#FFD27F" : "#4B403A"); if (lit) w.setAttribute("filter","url(#winglow)"); else w.removeAttribute("filter"); });
+    H.amt.textContent = lit ? "+" + fmt(v) : "";
+    H.pill.setAttribute("opacity", lit ? .92 : 0);
+    H.tag.setAttribute("opacity", isToday && !lit ? 1 : 0);
+    H.g.setAttribute("aria-label", MONTH + " " + d + (lit ? ", " + fmt(v) + " " + unitFor(v) : future ? ", not open yet" : ", nothing yet"));
+  }
+  var prog = S.goal ? Math.min(total() / S.goal.amount, 1) : 0;
+  var n = Math.round(prog * baubles.length), warm = ["#FFD27F","#F28C5B","#E8574A","#F5B84A"];
+  baubles.forEach(function(b, i){
+    var on = i < n;
+    b.setAttribute("fill", on ? warm[i%4] : "#EDE4D5"); b.setAttribute("stroke", on ? "none" : "#C9BBA4");
+    if (on) b.setAttribute("filter","url(#winglow)"); else b.removeAttribute("filter");
+  });
+  var won = !!(S.goal && total() >= S.goal.amount);
+  starEl.setAttribute("fill", won ? "#FFD36E" : "#DCCB9E"); starEl.setAttribute("stroke", won ? "#FFD36E" : "#DCCB9E");
+  starGlow.setAttribute("opacity", won ? 1 : 0);
+  flankWins.forEach(function(w){ w.setAttribute("fill", won ? "#FFD27F" : "#8E857A"); if (won) w.setAttribute("filter","url(#winglow)"); else w.removeAttribute("filter"); });
+  $("treeLabel").textContent = S.goal ? "Goal: " + fmt(S.goal.amount) + " " + unitFor(S.goal.amount) : "Your goal waits here";
+}
+
+/* ---------- house tap ---------- */
+function onHouse(d){
+  var P = phaseInfo();
+  if (!S.goal){ toast(P.phase === "frozen" ? "The challenge is over ❄️" : "Set your goal first ✨"); var s = $("setup"); if (!s.hidden) s.scrollIntoView({behavior:"smooth", block:"start"}); return; }
+  if (P.phase === "frozen"){ toast("The challenge is over, results are frozen ❄️"); return; }
+  if (P.phase === "before"){ toast("The challenge starts on December 1 ✨"); return; }
+  if (!editable(d, P)){ toast("Opens on " + MONTH + " " + d + " ✨"); return; }
+  openDay(d);
+}
+
+/* ---------- sheet ---------- */
+var lastFocus = null;
+function openSheet(html, focusSel){
+  lastFocus = document.activeElement;
+  $("sheet").innerHTML = html;
+  $("overlay").classList.add("on"); $("overlay").setAttribute("aria-hidden","false");
+  var f = focusSel && $("sheet").querySelector(focusSel); if (f) f.focus();
+}
+function closeSheet(){ $("overlay").classList.remove("on"); $("overlay").setAttribute("aria-hidden","true"); if (lastFocus && lastFocus.focus) try { lastFocus.focus({preventScroll:true}); } catch(e){} }
+$("overlay").addEventListener("click", function(e){ if (e.target === this) closeSheet(); });
+document.addEventListener("keydown", function(e){ if (e.key === "Escape" && $("overlay").classList.contains("on")) closeSheet(); });
+
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+function openDay(d){
+  var date = new Date(YEAR, 11, d), v = val(d), P = phaseInfo();
+  var when = (P.phase === "active" && d === P.today) ? "How much today?" : "How much on this day?";
+  openSheet(
+    '<h3 id="sheetTitle">' + WEEKDAYS[date.getDay()] + ', ' + MONTH + ' ' + d + '</h3>' +
+    '<p class="muted small" style="margin:0">' + when + '</p>' +
+    '<div class="inrow"><input id="dayVal" class="num" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="' + (v ? fmt(v).replace(/,/g,"") : "") + '"><span class="unit">' + esc(unitName()) + '</span></div>' +
+    '<p class="err" id="dayErr" role="alert"></p>' +
+    '<div class="btns">' + (v ? '<button class="btn ghost" id="dayClear" type="button">Clear</button>' : '<button class="btn ghost" id="dayCancel" type="button">Cancel</button>') +
+    '<button class="btn" id="daySave" type="button">Save</button></div>', "#dayVal");
+  function commit(){
+    var raw = $("dayVal").value.trim();
+    if (raw === ""){ delete S.days[d]; save(); closeSheet(); render(); return; }
+    var n = parseNum(raw);
+    if (isNaN(n) || n < 0 || n > 100000){ $("dayErr").textContent = "Please enter a number, e.g. 25"; return; }
+    var before = S.goal && total() >= S.goal.amount;
+    if (n === 0) delete S.days[d]; else S.days[d] = Math.round(n*10)/10;
+    save(); closeSheet(); render();
+    if (!before && S.goal && total() >= S.goal.amount) toast("Goal reached! The star is shining ⭐");
+    else if (n > 0) toast("Lights on in house " + d + " ✨");
+  }
+  $("daySave").addEventListener("click", commit);
+  $("dayVal").addEventListener("keydown", function(e){ if (e.key === "Enter") commit(); });
+  var c = $("dayClear"); if (c) c.addEventListener("click", function(){ delete S.days[d]; save(); closeSheet(); render(); });
+  var x = $("dayCancel"); if (x) x.addEventListener("click", closeSheet);
+}
+
+/* ---------- setup ---------- */
+var chosenUnit = null;
+Array.prototype.forEach.call(document.querySelectorAll("#unitChips .chip"), function(b){
+  b.addEventListener("click", function(){
+    chosenUnit = b.getAttribute("data-unit");
+    Array.prototype.forEach.call(document.querySelectorAll("#unitChips .chip"), function(o){ o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+    $("otherUnit").hidden = chosenUnit !== "other";
+    if (chosenUnit === "other") $("otherUnit").focus();
+  });
+});
+$("startBtn").addEventListener("click", function(){
+  var n = parseNum($("goalAmount").value), err = $("setupErr");
+  if (isNaN(n) || n <= 0 || n > 1000000){ err.textContent = "Please enter your goal as a number, e.g. 350"; return; }
+  if (!chosenUnit){ err.textContent = "Please choose what you will count."; return; }
+  var unit = chosenUnit;
+  if (unit === "other"){ unit = $("otherUnit").value.trim().replace(/\s+/g," "); if (!unit){ err.textContent = "Please type your unit, e.g. pages."; return; } }
+  err.textContent = "";
+  S.goal = {amount:Math.round(n*10)/10, unit:unit, set:new Date().toISOString()};
+  save(); render();
+  toast("Your goal is set. Let's light up December! ✨");
+  window.scrollTo({top:0, behavior:"smooth"});
+});
+
+/* ---------- start over ---------- */
+$("restartBtn").addEventListener("click", function(){
+  openSheet('<h3 id="sheetTitle">Start over?</h3><p class="muted" style="margin:6px 0 0">This erases your goal and all your days on this device. It can\'t be undone.</p>' +
+    '<div class="btns"><button class="btn ghost" id="rsNo" type="button">Cancel</button><button class="btn" id="rsYes" type="button">Erase and start over</button></div>', "#rsNo");
+  $("rsNo").addEventListener("click", closeSheet);
+  $("rsYes").addEventListener("click", function(){
+    var tip = S.tipHidden; S = blank(); S.tipHidden = tip; save(); closeSheet();
+    chosenUnit = null; $("goalAmount").value = ""; $("otherUnit").value = ""; $("otherUnit").hidden = true;
+    Array.prototype.forEach.call(document.querySelectorAll("#unitChips .chip"), function(o){ o.setAttribute("aria-pressed","false"); });
+    render(); window.scrollTo({top:0, behavior:"smooth"}); toast("All clear. Set a new goal ✨");
+  });
+});
+
+/* ---------- tip ---------- */
+var ua = navigator.userAgent || "";
+var isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+var standalone = window.navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+$("tipOk").addEventListener("click", function(){ S.tipHidden = true; save(); $("tip").hidden = true; });
+
+/* ---------- result ---------- */
+function tierOf(t, goal){ var r = t / goal; return r >= 1 ? "win" : r >= .75 ? "close" : "good"; }
+function currentPhrase(){
+  var tier = tierOf(total(), S.goal.amount);
+  if (!S.phrase || S.phrase.tier !== tier || !PHRASES[tier][S.phrase.i]){
+    S.phrase = {tier:tier, i:Math.floor(Math.random() * PHRASES[tier].length)}; save();
+  }
+  var p = PHRASES[tier][S.phrase.i]; return p[0] + " " + p[1];
+}
+$("copyBtn").addEventListener("click", function(){
+  var text = currentPhrase(), btn = this;
+  function ok(){ btn.textContent = "Copied ✓"; toast("Copied! Paste it in the @wortkasten comments"); setTimeout(function(){ btn.textContent = "Copy"; }, 2200); }
+  function fallback(){
+    var ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly",""); ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, 9999);
+    var done = false; try { done = document.execCommand("copy"); } catch(e){}
+    document.body.removeChild(ta); if (done) ok(); else toast("Couldn't copy. Please select the text and copy it.");
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fallback); else fallback();
+});
+
+/* ---------- lift + chart ---------- */
+function buildLift(){
+  var s = $("lift"); s.innerHTML = "";
+  var x1 = 18, y1 = 62, x2 = 330, y2 = 20;
+  el("path", {d:"M0,78 L0,70 Q60,66 120,70 T240,58 L300,40 L360,52 L360,78 Z", fill:"#F2EADC"}, s);
+  el("line", {x1:x1, y1:y1, x2:x2, y2:y2, stroke:"#6B5E53", "stroke-width":1.2}, s);
+  el("rect", {x:x1-4, y:y1, width:8, height:16, fill:"#6B5E53"}, s);
+  pine(s, x2+12, y2+44, 46, "#35533F", 1);
+  var sg = el("circle", {cx:x2+12, cy:y2-8, r:15, fill:"url(#glowL)", opacity:0, id:"liftGlow"}, s);
+  var defs = el("defs", {}, s), rg = el("radialGradient", {id:"glowL"}, defs);
+  el("stop", {offset:"0%", "stop-color":"#FFD27F", "stop-opacity":".9"}, rg);
+  el("stop", {offset:"100%", "stop-color":"#FFC25E", "stop-opacity":"0"}, rg);
+  el("path", {d:starPath(x2+12, y2-8, 7, 3), fill:"#B9AB8E", id:"liftStar"}, s);
+  var g = el("g", {id:"gondola", style:"transition:transform 1.2s cubic-bezier(.3,.7,.3,1)"}, s);
+  el("line", {x1:0, y1:0, x2:0, y2:9, stroke:"#6B5E53", "stroke-width":1.2}, g);
+  el("rect", {x:-4, y:-2, width:8, height:3, rx:1, fill:"#B8452C"}, g);
+  el("rect", {x:-13, y:9, width:26, height:17, rx:4, fill:"#C9472D"}, g);
+  el("rect", {x:-10, y:12, width:20, height:6, rx:1.5, fill:"#F4ECDF"}, g);
+  el("rect", {x:-13, y:21, width:26, height:2, fill:"#A33A24"}, g);
+  return {x1:x1, y1:y1, x2:x2, y2:y2};
+}
+var LIFT;
+function renderLift(){
+  var p = S.goal ? Math.min(total() / S.goal.amount, 1) : 0;
+  var x = LIFT.x1 + 14 + (LIFT.x2 - LIFT.x1 - 28) * p;
+  var y = LIFT.y1 + (LIFT.y2 - LIFT.y1) * ((x - LIFT.x1) / (LIFT.x2 - LIFT.x1));
+  var g = document.getElementById("gondola");
+  var a = Math.atan2(LIFT.y2 - LIFT.y1, LIFT.x2 - LIFT.x1);
+  g.setAttribute("transform", "translate(" + x.toFixed(1) + "," + y.toFixed(1) + ")");
+  void a;
+  var won = p >= 1;
+  document.getElementById("liftStar").setAttribute("fill", won ? "#FFD36E" : "#B9AB8E");
+  document.getElementById("liftGlow").setAttribute("opacity", won ? 1 : 0);
+}
+
+var CH = {w:360, h:210, ml:38, mr:12, mt:14, mb:28};
+function niceMax(v){ var e = Math.pow(10, Math.floor(Math.log10(v))), f = v / e; var n = f <= 1 ? 1 : f <= 1.5 ? 1.5 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 3 ? 3 : f <= 4 ? 4 : f <= 5 ? 5 : f <= 6 ? 6 : f <= 8 ? 8 : 10; return n * e; }
+function compact(n){ return n >= 10000 ? (Math.round(n/100)/10) + "k" : fmt(n); }
+var chartState = null;
+function renderChart(P){
+  var s = $("chart"); s.innerHTML = "";
+  var goal = S.goal.amount, cum = [0], t = 0;
+  for (var d = 1; d <= DAYS; d++){ t += val(d); cum.push(t); }
+  var last = P.phase === "active" ? P.today : P.phase === "before" ? 0 : DAYS;
+  var ymax = niceMax(Math.max(goal, t) * 1.08);
+  var iw = CH.w - CH.ml - CH.mr, ih = CH.h - CH.mt - CH.mb;
+  function X(d){ return CH.ml + iw * d / DAYS; }
+  function Y(v){ return CH.mt + ih - ih * v / ymax; }
+  var ticks = [0, ymax/2, ymax];
+  ticks.forEach(function(v){
+    el("line", {x1:CH.ml, x2:CH.w-CH.mr, y1:Y(v), y2:Y(v), stroke:"#E7DCCB", "stroke-width":1}, s);
+    var tx = el("text", {x:CH.ml-6, y:Y(v)+3.5, "text-anchor":"end", "font-size":10, fill:"#7A6B5F"}, s); tx.textContent = compact(v);
+  });
+  [1,8,16,24].forEach(function(d){ var tx = el("text", {x:X(d), y:CH.h-9, "text-anchor":d === 24 ? "end" : "middle", "font-size":10, fill:"#7A6B5F"}, s); tx.textContent = "Dec " + d; });
+  // goal line
+  el("line", {x1:CH.ml, x2:CH.w-CH.mr, y1:Y(goal), y2:Y(goal), stroke:"#2E2622", "stroke-width":1, "stroke-dasharray":"1 3", opacity:.55}, s);
+  var gl = el("text", {x:CH.ml+4, y:Y(goal)-5, "font-size":10, "font-weight":600, fill:"#2E2622"}, s); gl.textContent = "Goal " + compact(goal);
+  // pace
+  el("line", {x1:X(0), y1:Y(0), x2:X(DAYS), y2:Y(goal), stroke:"var(--pace)", "stroke-width":2, "stroke-dasharray":"5 4", "stroke-linecap":"round"}, s);
+  // total line
+  if (last > 0){
+    var pts = []; for (var i = 0; i <= last; i++) pts.push(X(i).toFixed(1) + "," + Y(cum[i]).toFixed(1));
+    el("polyline", {points:pts.join(" "), fill:"none", stroke:"var(--accent)", "stroke-width":2.5, "stroke-linejoin":"round", "stroke-linecap":"round"}, s);
+    for (var j = 1; j <= last; j++) if (val(j) > 0) el("circle", {cx:X(j), cy:Y(cum[j]), r:3.6, fill:"var(--accent)", stroke:"#FBF6EE", "stroke-width":2}, s);
+    var lx = el("text", {x:Math.min(X(last)+6, CH.w-CH.mr-2), y:Y(cum[last])-8, "text-anchor":X(last) > CH.w-60 ? "end" : "start", "font-size":11, "font-weight":700, fill:"#2E2622"}, s);
+    lx.textContent = fmt(cum[last]);
+  }
+  // hover layer
+  var cross = el("line", {x1:0, x2:0, y1:CH.mt, y2:CH.mt+ih, stroke:"#2E2622", "stroke-width":1, opacity:0}, s);
+  var dot = el("circle", {r:5, fill:"var(--accent)", stroke:"#FBF6EE", "stroke-width":2, opacity:0}, s);
+  el("rect", {x:CH.ml-10, y:0, width:iw+20, height:CH.h, fill:"transparent", id:"hoverRect"}, s);
+  chartState = {X:X, Y:Y, cum:cum, last:last, cross:cross, dot:dot};
+  s.setAttribute("aria-label", "Chart: " + fmt(t) + " of " + fmt(goal) + " " + unitName() + " so far. Dashed line shows a steady pace to the goal by December 24.");
+}
+function chartHover(evt){
+  if (!chartState || chartState.last < 1) return;
+  var s = $("chart"), r = s.getBoundingClientRect(), sx = CH.w / r.width;
+  var px = (evt.clientX - r.left) * sx;
+  var d = Math.round((px - CH.ml) / ((CH.w - CH.ml - CH.mr) / DAYS));
+  d = Math.max(1, Math.min(chartState.last, d));
+  var cx = chartState.X(d), cy = chartState.Y(chartState.cum[d]);
+  chartState.cross.setAttribute("x1", cx); chartState.cross.setAttribute("x2", cx); chartState.cross.setAttribute("opacity", .25);
+  chartState.dot.setAttribute("cx", cx); chartState.dot.setAttribute("cy", cy); chartState.dot.setAttribute("opacity", 1);
+  var tt = $("tt"), v = val(d);
+  tt.innerHTML = "Dec " + d + " · " + (v ? "+" + esc(fmt(v)) : "no entry") + "<br>Total <b>" + esc(fmt(chartState.cum[d])) + "</b> " + esc(unitName());
+  tt.style.left = Math.max(60, Math.min(r.width - 60, cx / sx)) + "px";
+  tt.style.top = (cy / sx - 10) + "px";
+  tt.classList.add("on");
+}
+function chartLeave(){ if (!chartState) return; chartState.cross.setAttribute("opacity", 0); chartState.dot.setAttribute("opacity", 0); $("tt").classList.remove("on"); }
+$("chart").addEventListener("pointermove", chartHover);
+$("chart").addEventListener("pointerdown", chartHover);
+$("chart").addEventListener("pointerleave", chartLeave);
+document.addEventListener("pointerdown", function(e){ if (!$("chart").contains(e.target)) chartLeave(); });
+
+/* ---------- main render ---------- */
+function render(){
+  var P = phaseInfo(), has = !!S.goal, t = total();
+
+  if (testDate){
+    $("testbar").hidden = false;
+    $("testbar").innerHTML = "🧪 Test mode: pretending today is " + testDate.toDateString() + ". Test data is kept separately. <a href=\"./\">Leave test mode</a>";
+  }
+  $("tip").hidden = !(isIOS && !standalone && !S.tipHidden && P.phase !== "frozen");
+  $("setup").hidden = has || P.phase === "frozen";
+  $("ended").hidden = has || P.phase !== "frozen";
+  $("goalCard").hidden = !has;
+  $("chartCard").hidden = !has;
+  $("restartWrap").hidden = !has || P.phase === "frozen";
+  $("result").hidden = !(has && (P.phase === "grace" || P.phase === "frozen"));
+
+  if (has){
+    $("gGoal").textContent = fmt(S.goal.amount) + " " + unitFor(S.goal.amount);
+    $("gSoFar").textContent = fmt(t) + " " + unitFor(t);
+    var left = S.goal.amount - t, st;
+    if (P.phase === "before"){
+      st = P.daysToStart === 1 ? "The challenge starts tomorrow, December 1 ✨" : "The challenge starts on December 1, in " + P.daysToStart + " days ✨";
+    } else if (P.phase === "active"){
+      if (left <= 0) st = "Goal reached! Everything from here is a bonus ⭐";
+      else {
+        var daysLeft = DAYS - P.today + (val(P.today) > 0 ? 0 : 1);
+        if (daysLeft < 1) daysLeft = 1;
+        var per = Math.ceil(left / daysLeft * 10) / 10;
+        st = "About <b>" + esc(fmt(per)) + " " + esc(unitFor(per)) + "</b> a day to reach your goal.";
+      }
+    } else if (P.phase === "grace"){
+      st = "The 24 days are over! You can still fill in missed days until December 26.";
+    } else {
+      st = "The challenge is over. Your village is frozen in time ❄️";
+    }
+    $("gStatus").innerHTML = st;
+    $("paceNote").innerHTML = P.phase === "before" ? "Your line starts on December 1." : "";
+    renderChart(P);
+    renderLift();
+  }
+  if (has && (P.phase === "grace" || P.phase === "frozen")){
+    $("phrase").textContent = currentPhrase();
+    $("resultNote").textContent = P.phase === "grace"
+      ? "Paste it in the comments on the @wortkasten channel and cheer the others on! (Missed a day? You can still add it until December 26.)"
+      : "Paste it in the comments on the @wortkasten channel and cheer the others on!";
+  }
+  renderScene(P);
+}
+
+buildScene();
+LIFT = buildLift();
+render();
+
+/* switch between phone and laptop layouts */
+if (window.matchMedia){
+  var mq = matchMedia("(min-width: 880px)");
+  var relayout = function(){ buildScene(); render(); };
+  if (mq.addEventListener) mq.addEventListener("change", relayout); else if (mq.addListener) mq.addListener(relayout);
+}
+
+/* re-check the date when the page comes back (e.g. opened from the Home Screen the next day) */
+document.addEventListener("visibilitychange", function(){ if (!document.hidden) render(); });
+})();
+</script>
+</body>
+</html>
